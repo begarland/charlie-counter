@@ -12,6 +12,7 @@ export default function Counter({ user }) {
   const [toast, setToast] = useState(null);
   const [bump, setBump] = useState("");
   const [err, setErr] = useState("");
+  const [confirming, setConfirming] = useState(null); // id of the row asking "Remove?"
   const toastTimer = useRef();
 
   const load = useCallback(async () => {
@@ -129,10 +130,17 @@ export default function Counter({ user }) {
             <li key={e.id}>
               <span className={`dot ${e.kind}`} />
               <span>{KINDS[e.kind].label}</span>
-              <span className="muted">· {e.logged_by}</span>
-              <span className="time">{fmtTime(e.created_at)}</span>
+              {confirming !== e.id && <span className="muted">· {e.logged_by}</span>}
+              {confirming !== e.id && <span className="time">{fmtTime(e.created_at)}</span>}
               {typeof e.id === "number" || /^\d+$/.test(String(e.id)) ? (
-                <button className="x" aria-label="Remove" onClick={() => confirm("Remove this entry?") && remove(e.id)}>×</button>
+                confirming === e.id ? (
+                  <span className="confirm">
+                    <button className="yes" onClick={() => { setConfirming(null); remove(e.id); }}>Remove</button>
+                    <button className="no" onClick={() => setConfirming(null)}>Keep</button>
+                  </span>
+                ) : (
+                  <button className="x" aria-label="Remove" onClick={() => setConfirming(e.id)}>×</button>
+                )
               ) : <span className="x" />}
             </li>
           ))}
