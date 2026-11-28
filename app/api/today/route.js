@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth";
+import { currentUser, displayName } from "@/lib/auth";
 import { query, safeTz } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +19,6 @@ export async function GET(req) {
       WHERE (created_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1`,
     [tz]
   );
-  return Response.json({ user, events: rows, yesterday: y[0].n });
+  const events = rows.map((e) => ({ ...e, logged_by: displayName(e.logged_by) }));
+  return Response.json({ user: displayName(user), events, yesterday: y[0].n });
 }

@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth";
+import { currentUser, displayName } from "@/lib/auth";
 import { query, safeTz } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -54,5 +54,5 @@ export async function GET(req) {
     return { hour: h, nose: r?.nose || 0, mouth: r?.mouth || 0 };
   });
 
-  return Response.json({ days: daily.rows, hours, people: people.rows, prevTotal: prev.rows[0].n });
+  return Response.json({ days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n });
 }

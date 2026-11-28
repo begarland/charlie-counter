@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth";
+import { currentUser, displayName } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 export async function POST(req) {
@@ -10,7 +10,7 @@ export async function POST(req) {
     "INSERT INTO events (kind, logged_by) VALUES ($1, $2) RETURNING id, kind, logged_by, created_at",
     [kind, user]
   );
-  return Response.json(rows[0]);
+  return Response.json({ ...rows[0], logged_by: displayName(rows[0].logged_by) });
 }
 
 export async function DELETE(req) {
