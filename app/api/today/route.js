@@ -15,10 +15,12 @@ export async function GET(req) {
     [tz]
   );
   const { rows: y } = await query(
-    `SELECT count(*)::int AS n FROM events
+    `SELECT count(*) FILTER (WHERE kind <> 'potty')::int AS n,
+            count(*) FILTER (WHERE kind = 'potty')::int AS potty
+       FROM events
       WHERE (created_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1`,
     [tz]
   );
   const events = rows.map((e) => ({ ...e, logged_by: displayName(e.logged_by) }));
-  return Response.json({ user: displayName(user), events, yesterday: y[0].n });
+  return Response.json({ user: displayName(user), events, yesterday: y[0].n, yesterdayPotty: y[0].potty });
 }

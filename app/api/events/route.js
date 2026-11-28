@@ -5,7 +5,7 @@ export async function POST(req) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
   const { kind } = await req.json().catch(() => ({}));
-  if (kind !== "nose" && kind !== "mouth") return Response.json({ error: "Bad kind" }, { status: 400 });
+  if (!["nose", "mouth", "potty"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
   const { rows } = await query(
     "INSERT INTO events (kind, logged_by) VALUES ($1, $2) RETURNING id, kind, logged_by, created_at",
     [kind, user]

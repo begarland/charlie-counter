@@ -35,14 +35,19 @@ export default function Trends() {
 
   const stats = useMemo(() => {
     if (!data) return null;
-    const totals = data.days.map((d) => d.nose + d.mouth);
-    const total = totals.reduce((a, b) => a + b, 0);
-    const avg = total / data.days.length;
-    const prevAvg = data.prevTotal / data.days.length;
-    const change = data.prevTotal === 0 ? null : Math.round(((total - data.prevTotal) / data.prevTotal) * 100);
-    const nose = data.days.reduce((a, d) => a + d.nose, 0);
-    return { total, avg, prevAvg, change, nose, mouth: total - nose };
+    const n = data.days.length;
+    const sum = (f) => data.days.reduce((a, d) => a + f(d), 0);
+    const pct = (now, prev) => (prev === 0 ? null : Math.round(((now - prev) / prev) * 100));
+    const nose = sum((d) => d.nose), mouth = sum((d) => d.mouth), potty = sum((d) => d.potty);
+    const total = nose + mouth;
+    return {
+      nose, mouth, potty, total,
+      avg: total / n, change: pct(total, data.prevTotal),
+      pottyAvg: potty / n, pottyChange: pct(potty, data.prevPotty),
+    };
   }, [data]);
+
+  const rangeName = RANGES.find((r) => r.d === range).label.toLowerCase();
 
   return (
     <main className="wrap">
@@ -65,32 +70,24 @@ export default function Trends() {
 
       {data && stats && (
         <>
-          <div className="stats">
-            <div className="stat"><div className="v">{stats.total}</div><div className="k">total</div></div>
-            <div className="stat"><div className="v">{stats.avg.toFixed(1)}</div><div className="k">per day</div></div>
-            <div className="stat">
-              <div className="v">
-                {stats.change === null ? "–" : `${stats.change > 0 ? "▲" : stats.change < 0 ? "▼" : ""}${Math.abs(stats.change)}%`}
-              </div>
-              <div className="k">vs previous {RANGES.find((r) => r.d === range).label.toLowerCase()}</div>
-            </div>
-          </div>
+          <div className="section-label">👃👄 Reminders</div>
+          <Stats total={stats.total} avg={stats.avg} change={stats.change} rangeName={rangeName} />
 
           <section className="card">
             <h2>Reminders per day</h2>
-            <Legend extra={range >= 30 ? "7-day average" : null} nose={stats.nose} mouth={stats.mouth} />
-            <DailyChart days={data.days} showAvg={range >= 30} />
+            <Legend series={[["nose", stats.nose], ["mouth", stats.mouth]]} extra={range >= 30 ? "7-day average" : null} />
+            <DailyChart days={data.days} series={REMINDERS} showAvg={range >= 30} />
             <div style={{ marginTop: 10 }}>
               <button className="linkbtn" onClick={() => setShowTable((s) => !s)}>{showTable ? "Hide" : "Show"} table</button>
             </div>
             {showTable && (
               <table className="data" style={{ marginTop: 8 }}>
-                <thead><tr><th>Day</th><th>👃</th><th>👄</th><th>Total</th></tr></thead>
+                <thead><tr><th>Day</th><th>👃</th><th>👄</th><th>🚽</th></tr></thead>
                 <tbody>
                   {[...data.days].reverse().map((d) => (
                     <tr key={d.day}>
                       <td>{dayLabel(d.day, { weekday: "short", month: "short", day: "numeric" })}</td>
-                      <td>{d.nose}</td><td>{d.mouth}</td><td>{d.nose + d.mouth}</td>
+                      <td>{d.nose}</td><td>{d.mouth}</td><td>{d.potty}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -99,26 +96,33 @@ export default function Trends() {
           </section>
 
           <section className="card">
-            <h2>Time of day</h2>
-            <Legend nose={stats.nose} mouth={stats.mouth} />
-            <HourChart hours={data.hours} />
+            <h2>Reminders by time of day</h2>
+            <Legend series={[["nose", stats.nose], ["mouth", stats.mouth]]} />
+            <HourChart hours={data.hours} series={REMINDERS} />
           </section>
 
           <section className="card">
-            <h2>Who logged it</h2>
-            {data.people.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>No entries in this range.</p>
-            ) : (
-              <div className="bars">
-                {data.people.map((p) => (
-                  <div className="bar-row" key={p.logged_by}>
-                    <span>{p.logged_by}</span>
-                    <div className="bar-track"><div className="bar-fill" style={{ width: `${(p.n / data.people[0].n) * 100}%` }} /></div>
-                    <span className="n">{p.n}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <h2>Who logged reminders</h2>
+            <People people={data.people} field="n" />
+          </section>
+
+          <div className="section-label">🚽 Potty</div>
+          <Stats total={stats.potty} avg={stats.pottyAvg} change={stats.pottyChange} rangeName={rangeName} />
+
+          <section className="card">
+            <h2>Potty trips per day</h2>
+            {range >= 30 && <Legend series={[]} extra="7-day average" />}
+            <DailyChart days={data.days} series={POTTY} showAvg={range >= 30} />
+          </section>
+
+          <section className="card">
+            <h2>Potty by time of day</h2>
+            <HourChart hours={data.hours} series={POTTY} />
+          </section>
+
+          <section className="card">
+            <h2>Who logged potty</h2>
+            <People people={data.people} field="potty" />
           </section>
         </>
       )}
@@ -126,22 +130,56 @@ export default function Trends() {
   );
 }
 
-function Legend({ nose, mouth, extra }) {
+const REMINDERS = ["nose", "mouth"];
+const POTTY = ["potty"];
+
+function Stats({ total, avg, change, rangeName }) {
+  return (
+    <div className="stats">
+      <div className="stat"><div className="v">{total}</div><div className="k">total</div></div>
+      <div className="stat"><div className="v">{avg.toFixed(1)}</div><div className="k">per day</div></div>
+      <div className="stat">
+        <div className="v">{change === null ? "–" : `${change > 0 ? "▲" : change < 0 ? "▼" : ""}${Math.abs(change)}%`}</div>
+        <div className="k">vs previous {rangeName}</div>
+      </div>
+    </div>
+  );
+}
+
+function People({ people, field }) {
+  const rows = people.filter((p) => p[field] > 0).sort((a, b) => b[field] - a[field]);
+  if (rows.length === 0) return <p className="muted" style={{ margin: 0 }}>No entries in this range.</p>;
+  return (
+    <div className="bars">
+      {rows.map((p) => (
+        <div className="bar-row" key={p.logged_by}>
+          <span>{p.logged_by}</span>
+          <div className="bar-track"><div className="bar-fill" style={{ width: `${(p[field] / rows[0][field]) * 100}%` }} /></div>
+          <span className="n">{p[field]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Legend({ series, extra }) {
   return (
     <div className="legend">
-      <span><i style={{ background: "var(--nose)" }} />{KINDS.nose.emoji} Nose ({nose})</span>
-      <span><i style={{ background: "var(--mouth)" }} />{KINDS.mouth.emoji} Mouth ({mouth})</span>
+      {series.map(([k, n]) => (
+        <span key={k}><i style={{ background: `var(--${k})` }} />{KINDS[k].emoji} {KINDS[k].label} ({n})</span>
+      ))}
       {extra && <span><i style={{ background: "var(--ink)", height: 2, borderRadius: 1 }} />{extra}</span>}
     </div>
   );
 }
 
 /* Shared stacked-bar chart: nose on the baseline, mouth on top, 2px surface gap. */
-function StackedBars({ items, xLabel, tipLabel, tickEvery, height = 170, avg }) {
+function StackedBars({ items, series, xLabel, tipLabel, tickEvery, height = 170, avg }) {
+  const tot = (d) => series.reduce((a, k) => a + d[k], 0);
   const [hover, setHover] = useState(null);
   const W = 340, H = height, L = 22, R = 4, T = 10, B = 20;
   const pw = W - L - R, ph = H - T - B;
-  const max = Math.max(4, ...items.map((d) => d.nose + d.mouth), ...(avg || []).map((a) => a ?? 0));
+  const max = Math.max(4, ...items.map(tot), ...(avg || []).map((a) => a ?? 0));
   const step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : 20;
   const top = Math.ceil(max / step) * step;
   const ticks = [];
@@ -167,7 +205,7 @@ function StackedBars({ items, xLabel, tipLabel, tickEvery, height = 170, avg }) 
   const h = hover != null ? items[hover] : null;
   return (
     <div className="chart" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Stacked bar chart of nose and mouth reminders">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Bar chart of ${series.join(" and ")} per period`}>
         {ticks.map((v) => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--grid)" strokeWidth={v === 0 ? 1.5 : 1} />
@@ -176,12 +214,16 @@ function StackedBars({ items, xLabel, tipLabel, tickEvery, height = 170, avg }) 
         ))}
         {items.map((d, i) => {
           const x = L + i * slot + (slot - bw) / 2;
-          const yN = y(d.nose), yM = y(d.nose + d.mouth);
-          const g2 = d.nose > 0 && d.mouth > 0 ? 2 : 0;
+          // stack segments bottom-up; 2px surface gap between filled segments; round only the top one
+          const filled = series.filter((k) => d[k] > 0);
+          let acc = 0;
           return (
             <g key={i} opacity={hover == null || hover === i ? 1 : 0.45}>
-              <path d={barPath(x, y(0), yN, d.mouth === 0)} fill="var(--nose)" />
-              <path d={barPath(x, yN - g2, yM, true)} fill="var(--mouth)" />
+              {filled.map((k, j) => {
+                const y0 = y(acc) - (j > 0 ? 2 : 0);
+                acc += d[k];
+                return <path key={k} d={barPath(x, y0, y(acc), j === filled.length - 1)} fill={`var(--${k})`} />;
+              })}
             </g>
           );
         })}
@@ -199,7 +241,7 @@ function StackedBars({ items, xLabel, tipLabel, tickEvery, height = 170, avg }) 
       </svg>
       {h && (
         <div className="tip" style={{ left: `${Math.min(85, Math.max(15, ((L + hover * slot + slot / 2) / W) * 100))}%` }}>
-          <b>{tipLabel(h)}</b> · 👃 {h.nose} · 👄 {h.mouth}
+          <b>{tipLabel(h)}</b>{series.map((k) => ` · ${KINDS[k].emoji} ${h[k]}`).join("")}
           {avg && avg[hover] != null ? ` · avg ${avg[hover].toFixed(1)}` : ""}
         </div>
       )}
@@ -207,19 +249,20 @@ function StackedBars({ items, xLabel, tipLabel, tickEvery, height = 170, avg }) 
   );
 }
 
-function DailyChart({ days, showAvg }) {
+function DailyChart({ days, series, showAvg }) {
   const n = days.length;
   const avg = showAvg
     ? days.map((_, i) => {
         if (i < 6) return null;
         let s = 0;
-        for (let j = i - 6; j <= i; j++) s += days[j].nose + days[j].mouth;
+        for (let j = i - 6; j <= i; j++) s += series.reduce((a, k) => a + days[j][k], 0);
         return s / 7;
       })
     : null;
   return (
     <StackedBars
       items={days}
+      series={series}
       avg={avg}
       tickEvery={n <= 7 ? 1 : n <= 30 ? 7 : 21}
       xLabel={(d) => (n <= 7 ? dayLabel(d.day, { weekday: "short" }) : dayLabel(d.day, { month: "short", day: "numeric" }))}
@@ -228,14 +271,15 @@ function DailyChart({ days, showAvg }) {
   );
 }
 
-function HourChart({ hours }) {
+function HourChart({ hours, series }) {
   // show 6am–10pm unless there is activity outside it
-  const active = hours.filter((h) => h.nose + h.mouth > 0).map((h) => h.hour);
+  const active = hours.filter((h) => series.some((k) => h[k] > 0)).map((h) => h.hour);
   const start = Math.min(6, ...active), end = Math.max(21, ...active);
   const items = hours.slice(start, end + 1);
   return (
     <StackedBars
       items={items}
+      series={series}
       height={140}
       tickEvery={3}
       xLabel={(d) => hourLabel(d.hour)}

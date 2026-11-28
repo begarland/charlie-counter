@@ -8,6 +8,7 @@ const fmtTime = (d) => new Date(d).toLocaleTimeString([], { hour: "numeric", min
 export default function Counter({ user }) {
   const [events, setEvents] = useState(null);
   const [yesterday, setYesterday] = useState(null);
+  const [yesterdayPotty, setYesterdayPotty] = useState(null);
   const [toast, setToast] = useState(null);
   const [bump, setBump] = useState("");
   const [err, setErr] = useState("");
@@ -20,6 +21,7 @@ export default function Counter({ user }) {
     const j = await r.json();
     setEvents(j.events);
     setYesterday(j.yesterday);
+    setYesterdayPotty(j.yesterdayPotty);
     setErr("");
   }, []);
 
@@ -69,7 +71,7 @@ export default function Counter({ user }) {
   }
 
   const count = (k) => (events || []).filter((e) => e.kind === k).length;
-  const total = (events || []).length;
+  const total = count("nose") + count("mouth");
   const today = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
 
   let vsYesterday = "";
@@ -89,7 +91,7 @@ export default function Counter({ user }) {
       </div>
 
       <div className="taps">
-        {Object.entries(KINDS).map(([k, v]) => (
+        {["nose", "mouth"].map((k) => [k, KINDS[k]]).map(([k, v]) => (
           <button key={k} className={`tap ${k} ${bump === k ? "bump" : ""}`} onClick={() => log(k)} aria-label={`Log ${v.label}`}>
             <span className="emoji">{v.emoji}</span>
             <span className="label">{v.label}</span>
@@ -97,6 +99,14 @@ export default function Counter({ user }) {
             <span className="hint">tap to log</span>
           </button>
         ))}
+        <button className={`tap potty ${bump === "potty" ? "bump" : ""}`} onClick={() => log("potty")} aria-label="Log potty">
+          <span className="emoji">{KINDS.potty.emoji}</span>
+          <span className="mid">
+            <span className="label">Potty</span>
+            <span className="hint">{yesterdayPotty !== null ? `tap to log · ${yesterdayPotty} yesterday` : "tap to log"}</span>
+          </span>
+          <span className="count">{events ? count("potty") : "–"}</span>
+        </button>
       </div>
 
       {err && <p className="err">{err}</p>}
@@ -104,7 +114,7 @@ export default function Counter({ user }) {
       <section className="card">
         <div className="total">
           <div>
-            <h2 style={{ margin: 0 }}>Today total</h2>
+            <h2 style={{ margin: 0 }}>Reminders today</h2>
             <div className="muted">{vsYesterday}</div>
           </div>
           <div className="big">{events ? total : "–"}</div>

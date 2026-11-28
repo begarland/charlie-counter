@@ -8,6 +8,8 @@
   --grid: #ece9e4;
   --nose: #257de0;
   --mouth: #f47230;
+  --potty: #00b894;
+  --potty-soft: #e0f6f1;
   --nose-soft: #e6f0fc;
   --mouth-soft: #fdeee6;
   --danger: #c93a3b;
@@ -24,6 +26,8 @@
     --grid: #2a2a2a;
     --nose: #338ced;
     --mouth: #e76624;
+    --potty: #00a888;
+    --potty-soft: #123029;
     --nose-soft: #17273b;
     --mouth-soft: #3a2116;
     --danger: #eb6263;
@@ -131,3 +135,9 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .bar-track { height: 10px; background: var(--grid); border-radius: 5px; overflow: hidden; }
 .bar-fill { height: 100%; background: var(--ink-2); border-radius: 5px; }
 .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+.tap.potty { background: var(--potty-soft); border: 2px solid var(--potty); grid-column: 1 / -1; min-height: 0; flex-direction: row; justify-content: space-between; padding: 16px 22px; }
+.tap.potty .emoji { font-size: 40px; }
+.tap.potty .mid { display: flex; flex-direction: column; align-items: flex-start; flex: 1; margin-left: 14px; }
+.dot.potty { background: var(--potty); }
+.section-label { font-size: 13px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; margin: 22px 2px 10px; }

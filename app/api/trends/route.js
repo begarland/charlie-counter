@@ -17,7 +17,8 @@ export async function GET(req) {
      )
      SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
             count(e.id) FILTER (WHERE e.kind = 'nose')::int  AS nose,
-            count(e.id) FILTER (WHERE e.kind = 'mouth')::int AS mouth
+            count(e.id) FILTER (WHERE e.kind = 'mouth')::int AS mouth,
+            count(e.id) FILTER (WHERE e.kind = 'potty')::int AS potty
        FROM d
        LEFT JOIN events e ON (e.created_at AT TIME ZONE $1)::date = d.day
       GROUP BY d.day ORDER BY d.day`,
@@ -27,7 +28,8 @@ export async function GET(req) {
   const hourly = await query(
     `SELECT extract(hour FROM created_at AT TIME ZONE $1)::int AS hour,
             count(*) FILTER (WHERE kind = 'nose')::int  AS nose,
-            count(*) FILTER (WHERE kind = 'mouth')::int AS mouth
+            count(*) FILTER (WHERE kind = 'mouth')::int AS mouth,
+            count(*) FILTER (WHERE kind = 'potty')::int AS potty
        FROM events
       WHERE (created_at AT TIME ZONE $1)::date > (now() AT TIME ZONE $1)::date - $2::int
       GROUP BY 1 ORDER BY 1`,
@@ -35,7 +37,9 @@ export async function GET(req) {
   );
 
   const people = await query(
-    `SELECT logged_by, count(*)::int AS n
+    `SELECT logged_by,
+            count(*) FILTER (WHERE kind <> 'potty')::int AS n,
+            count(*) FILTER (WHERE kind = 'potty')::int AS potty
        FROM events
       WHERE (created_at AT TIME ZONE $1)::date > (now() AT TIME ZONE $1)::date - $2::int
       GROUP BY 1 ORDER BY 2 DESC`,
@@ -43,7 +47,9 @@ export async function GET(req) {
   );
 
   const prev = await query(
-    `SELECT count(*)::int AS n FROM events
+    `SELECT count(*) FILTER (WHERE kind <> 'potty')::int AS n,
+            count(*) FILTER (WHERE kind = 'potty')::int AS potty
+       FROM events
       WHERE (created_at AT TIME ZONE $1)::date <= (now() AT TIME ZONE $1)::date - $2::int
         AND (created_at AT TIME ZONE $1)::date >  (now() AT TIME ZONE $1)::date - 2 * $2::int`,
     [tz, days]
@@ -51,8 +57,8 @@ export async function GET(req) {
 
   const hours = Array.from({ length: 24 }, (_, h) => {
     const r = hourly.rows.find((x) => x.hour === h);
-    return { hour: h, nose: r?.nose || 0, mouth: r?.mouth || 0 };
+    return { hour: h, nose: r?.nose || 0, mouth: r?.mouth || 0, potty: r?.potty || 0 };
   });
 
-  return Response.json({ days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n });
+  return Response.json({ days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n, prevPotty: prev.rows[0].potty });
 }
