@@ -1,0 +1,58 @@
+import { currentUser } from "@/lib/auth";
+import { query, safeTz } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req) {
+  const user = await currentUser();
+  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const sp = new URL(req.url).searchParams;
+  const tz = safeTz(sp.get("tz"));
+  const days = Math.min(Math.max(parseInt(sp.get("days") || "30", 10) || 30, 1), 366);
+
+  const daily = await query(
+    `WITH d AS (
+       SELECT generate_series((now() AT TIME ZONE $1)::date - ($2::int - 1),
+                              (now() AT TIME ZONE $1)::date, interval '1 day')::date AS day
+     )
+     SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+            count(e.id) FILTER (WHERE e.kind = 'nose')::int  AS nose,
+            count(e.id) FILTER (WHERE e.kind = 'mouth')::int AS mouth
+       FROM d
+       LEFT JOIN events e ON (e.created_at AT TIME ZONE $1)::date = d.day
+      GROUP BY d.day ORDER BY d.day`,
+    [tz, days]
+  );
+
+  const hourly = await query(
+    `SELECT extract(hour FROM created_at AT TIME ZONE $1)::int AS hour,
+            count(*) FILTER (WHERE kind = 'nose')::int  AS nose,
+            count(*) FILTER (WHERE kind = 'mouth')::int AS mouth
+       FROM events
+      WHERE (created_at AT TIME ZONE $1)::date > (now() AT TIME ZONE $1)::date - $2::int
+      GROUP BY 1 ORDER BY 1`,
+    [tz, days]
+  );
+
+  const people = await query(
+    `SELECT logged_by, count(*)::int AS n
+       FROM events
+      WHERE (created_at AT TIME ZONE $1)::date > (now() AT TIME ZONE $1)::date - $2::int
+      GROUP BY 1 ORDER BY 2 DESC`,
+    [tz, days]
+  );
+
+  const prev = await query(
+    `SELECT count(*)::int AS n FROM events
+      WHERE (created_at AT TIME ZONE $1)::date <= (now() AT TIME ZONE $1)::date - $2::int
+        AND (created_at AT TIME ZONE $1)::date >  (now() AT TIME ZONE $1)::date - 2 * $2::int`,
+    [tz, days]
+  );
+
+  const hours = Array.from({ length: 24 }, (_, h) => {
+    const r = hourly.rows.find((x) => x.hour === h);
+    return { hour: h, nose: r?.nose || 0, mouth: r?.mouth || 0 };
+  });
+
+  return Response.json({ days: daily.rows, hours, people: people.rows, prevTotal: prev.rows[0].n });
+}

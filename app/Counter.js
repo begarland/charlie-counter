@@ -1,0 +1,144 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { tz, KINDS } from "@/lib/client";
+
+const fmtTime = (d) => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+export default function Counter({ user }) {
+  const [events, setEvents] = useState(null);
+  const [yesterday, setYesterday] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [bump, setBump] = useState("");
+  const [err, setErr] = useState("");
+  const toastTimer = useRef();
+
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/today?tz=${encodeURIComponent(tz())}`, { cache: "no-store" });
+    if (r.status === 401) return (window.location.href = "/login");
+    if (!r.ok) return setErr("Couldn't load today's counts.");
+    const j = await r.json();
+    setEvents(j.events);
+    setYesterday(j.yesterday);
+    setErr("");
+  }, []);
+
+  useEffect(() => {
+    load();
+    // keep in sync with the other parent's phone
+    const t = setInterval(load, 15000);
+    const onVis = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+  }, [load]);
+
+  async function log(kind) {
+    navigator.vibrate?.(30);
+    setBump(kind);
+    setTimeout(() => setBump(""), 300);
+    const temp = { id: `tmp-${Date.now()}`, kind, logged_by: user, created_at: new Date().toISOString() };
+    setEvents((ev) => [temp, ...(ev || [])]);
+    const r = await fetch("/api/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind }),
+    });
+    if (!r.ok) {
+      setEvents((ev) => ev.filter((e) => e.id !== temp.id));
+      setErr("That tap didn't save — check your connection and try again.");
+      return;
+    }
+    const saved = await r.json();
+    setEvents((ev) => ev.map((e) => (e.id === temp.id ? saved : e)));
+    clearTimeout(toastTimer.current);
+    setToast(saved);
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
+  }
+
+  async function remove(id) {
+    setToast(null);
+    const prev = events;
+    setEvents((ev) => ev.filter((e) => e.id !== id));
+    const r = await fetch(`/api/events?id=${id}`, { method: "DELETE" });
+    if (!r.ok) { setEvents(prev); setErr("Couldn't remove that one."); }
+  }
+
+  async function logout() {
+    await fetch("/api/logout", { method: "POST" });
+    window.location.href = "/login";
+  }
+
+  const count = (k) => (events || []).filter((e) => e.kind === k).length;
+  const total = (events || []).length;
+  const today = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+
+  let vsYesterday = "";
+  if (events && yesterday !== null) {
+    const d = total - yesterday;
+    vsYesterday = d === 0 ? `Same as yesterday (${yesterday})` : `${Math.abs(d)} ${d > 0 ? "more" : "fewer"} than yesterday (${yesterday})`;
+  }
+
+  return (
+    <main className="wrap">
+      <div className="top">
+        <div>
+          <h1>Charlie Counter</h1>
+          <div className="sub">{today}</div>
+        </div>
+        <Link className="pill" href="/trends">📈 Trends</Link>
+      </div>
+
+      <div className="taps">
+        {Object.entries(KINDS).map(([k, v]) => (
+          <button key={k} className={`tap ${k} ${bump === k ? "bump" : ""}`} onClick={() => log(k)} aria-label={`Log ${v.label}`}>
+            <span className="emoji">{v.emoji}</span>
+            <span className="label">{v.label}</span>
+            <span className="count">{events ? count(k) : "–"}</span>
+            <span className="hint">tap to log</span>
+          </button>
+        ))}
+      </div>
+
+      {err && <p className="err">{err}</p>}
+
+      <section className="card">
+        <div className="total">
+          <div>
+            <h2 style={{ margin: 0 }}>Today total</h2>
+            <div className="muted">{vsYesterday}</div>
+          </div>
+          <div className="big">{events ? total : "–"}</div>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Today&apos;s log</h2>
+        {events && events.length === 0 && <p className="muted" style={{ margin: 0 }}>Nothing yet today 🎉</p>}
+        <ul className="log">
+          {(events || []).map((e) => (
+            <li key={e.id}>
+              <span className={`dot ${e.kind}`} />
+              <span>{KINDS[e.kind].label}</span>
+              <span className="muted">· {e.logged_by}</span>
+              <span className="time">{fmtTime(e.created_at)}</span>
+              {typeof e.id === "number" || /^\d+$/.test(String(e.id)) ? (
+                <button className="x" aria-label="Remove" onClick={() => confirm("Remove this entry?") && remove(e.id)}>×</button>
+              ) : <span className="x" />}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="muted" style={{ textAlign: "center" }}>
+        Signed in as {user} · <button className="linkbtn" onClick={logout}>Sign out</button>
+      </p>
+
+      {toast && (
+        <div className="toast" role="status">
+          <span>Logged {KINDS[toast.kind].label.toLowerCase()} {KINDS[toast.kind].emoji}</span>
+          <button onClick={() => remove(toast.id)}>Undo</button>
+        </div>
+      )}
+    </main>
+  );
+}
