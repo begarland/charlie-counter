@@ -57,7 +57,7 @@ export default function Stickers() {
   return (
     <main className="wrap">
       {/* the chart's hand-drawn font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&family=Patrick+Hand&display=swap" />
       <div className="top">
         <div>
           <h1>Sticker chart</h1>

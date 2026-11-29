@@ -33,7 +33,7 @@ export default function MirrorView() {
 
   return (
     <div className="mirror">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&family=Patrick+Hand&display=swap" />
       {status === "denied" && <p className="m-note">Mirror key missing or wrong.</p>}
       {status === "error" && !d && <p className="m-note">Can&apos;t reach Charlie Counter.</p>}
       {d && (

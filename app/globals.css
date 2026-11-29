@@ -205,7 +205,7 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .sticker-bar .go { color: var(--ink-2); white-space: nowrap; font-size: 14px; }
 
 /* Magic mirror view: pure black so it disappears behind the glass */
-.mirror { background: #000; color: #fff; min-height: 100vh; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; padding: 2vw; box-sizing: border-box; }
+.mirror { background: #000; color: #fff; min-height: 100vh; font-family: 'Patrick Hand', 'Comic Sans MS', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', cursive; padding: 2vw; box-sizing: border-box; }
 .mirror .spot.next::after { border-color: #fff; }
 .m-note { font-size: 28px; opacity: .6; text-align: center; margin-top: 20vh; }
 .m-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3vw; align-items: center; }
