@@ -81,5 +81,5 @@ export async function GET(req) {
   });
 
   const st = await query("SELECT count(*)::int AS n FROM stickers");
-  return Response.json({ stickers: st[0].n, days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n, prevPotty: prev.rows[0].potty, teethStreak });
+  return Response.json({ stickers: st.rows[0].n, days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n, prevPotty: prev.rows[0].potty, teethStreak });
 }
