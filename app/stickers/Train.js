@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Emoji from "../Emoji";
 
 // Faithful port of "Charlie's Sticker Chart" (1056×816). Stickers go along the track:
 // engine first, then the cars in the order the train snakes down the page.
@@ -23,7 +24,7 @@ function Spot({ color, sticker, next, index, last }) {
       style={{ width: 80, height: 80, borderRadius: "50%", background: "#fff", boxShadow: `inset 0 0 0 3px #fff, inset 0 0 0 5px ${color}`, display: "grid", placeItems: "center", position: "relative" }}
     >
       {sticker && (
-        <span className={`sticker ${last ? "last-sticker" : ""}`} style={{ fontSize: 54, lineHeight: 1, transform: `rotate(${((index * 37) % 25) - 12}deg)` }}>{sticker.emoji}</span>
+        <span className={`sticker ${last ? "last-sticker" : ""}`} style={{ lineHeight: 0, transform: `rotate(${((index * 37) % 25) - 12}deg)` }}><Emoji ch={sticker.emoji} size={56} /></span>
       )}
     </div>
   );
@@ -82,7 +83,7 @@ export default function Train({ chart, perChart, dark = false }) {
   return (
     <div ref={wrap} className="train-wrap" style={{ width: "100%", height: H * scale, position: "relative" }}>
       <div style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", top: 0, left: 0 }}>
-        <div style={{ width: W, height: H, boxSizing: "border-box", padding: 40, background: dark ? "transparent" : "#fff", fontFamily: "'Patrick Hand', 'Comic Sans MS', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', cursive", color: dark ? "#fff" : "#1a1a1a", overflow: "hidden", borderRadius: 24 }}>
+        <div style={{ width: W, height: H, boxSizing: "border-box", padding: 40, background: dark ? "transparent" : "#fff", fontFamily: "'Patrick Hand', 'Comic Sans MS', cursive", color: dark ? "#fff" : "#1a1a1a", overflow: "hidden", borderRadius: 24 }}>
           <div style={{ position: "relative", height: 56, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
             <div style={{ position: "absolute", left: 44, top: -6, fontSize: 26, lineHeight: 1 }}>Start here!</div>
             <h2 style={{ margin: 0, fontSize: 56, lineHeight: "56px", fontWeight: 400 }}>Charlie&apos;s Sticker Chart</h2>
@@ -102,6 +103,39 @@ export default function Train({ chart, perChart, dark = false }) {
             ))}
           </div>
           <div className={full ? "made-it" : ""} style={{ margin: "8px 0 0 50px", fontSize: 28, lineHeight: "30px" }}>Yay! You made it!</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// One straight row (engine → caboose) for a wide, short strip like the bottom of the mirror.
+const ROW_GAP = 14;
+const ROW_W = 16 * 172 + 15 * ROW_GAP + 40; // + room for the engine's cow-catcher
+const ROW_H = 176;
+const BY_INDEX = Object.fromEntries(ROWS.flat().map(([color, i]) => [i, color]));
+
+export function TrainRow({ chart, perChart, dark = true }) {
+  const wrap = useRef(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const el = wrap.current;
+    const ro = new ResizeObserver(() => setScale(el.clientWidth / ROW_W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const full = chart.length >= perChart;
+  const ink = dark ? "#f2f2f2" : "#111";
+  const spot = (i) => (c) => <Spot color={c} index={i} sticker={chart[i]} last={i === chart.length - 1} next={!full && i === chart.length} />;
+  return (
+    <div ref={wrap} style={{ width: "100%", height: ROW_H * scale, position: "relative" }}>
+      <div style={{ width: ROW_W, height: ROW_H, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", top: 0, left: 0 }}>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 22, height: 4, background: ink }} />
+        <div style={{ position: "absolute", left: 40, right: 0, bottom: 0, display: "flex", gap: ROW_GAP, alignItems: "flex-end" }}>
+          {Array.from({ length: 16 }, (_, i) =>
+            i === 0 ? <Engine key={i}>{spot(i)}</Engine>
+              : <Car key={i} color={BY_INDEX[i]} caboose={BY_INDEX[i] === "caboose"}>{spot(i)}</Car>
+          )}
         </div>
       </div>
     </div>

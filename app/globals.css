@@ -205,7 +205,7 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .sticker-bar .go { color: var(--ink-2); white-space: nowrap; font-size: 14px; }
 
 /* Magic mirror view: pure black so it disappears behind the glass */
-.mirror { background: #000; color: #fff; min-height: 100vh; font-family: 'Patrick Hand', 'Comic Sans MS', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', cursive; padding: 2vw; box-sizing: border-box; }
+.mirror { background: #000; color: #fff; min-height: 100vh; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; padding: 2vw; box-sizing: border-box; }
 .mirror .spot.next::after { border-color: #fff; }
 .m-note { font-size: 28px; opacity: .6; text-align: center; margin-top: 20vh; }
 .m-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3vw; align-items: center; }
@@ -219,3 +219,35 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .m-teeth span { opacity: .45; }
 .m-teeth span.on { opacity: 1; }
 @media (max-width: 700px) { .m-grid { grid-template-columns: 1fr; } }
+
+/* Sticker page: use the room on tablets; keep chart + button on one screen */
+.stickers-page { max-width: 1000px; }
+.stickers-page .train-card { position: relative; margin: 0 auto; max-width: min(100%, calc((100dvh - 300px) * 1056 / 816)); min-width: min(100%, 340px); }
+.stickers-page .hint { text-align: center; margin: 12px 0; }
+.stickers-page .add-sticker { display: block; max-width: 640px; margin: 0 auto; }
+.stickers-page .stats { max-width: 640px; margin-left: auto; margin-right: auto; }
+.stickers-page.kid { padding-top: 20px; }
+.stickers-page.kid .train-card { max-width: min(100%, calc((100dvh - 250px) * 1056 / 816)); }
+.stickers-page.kid .add-sticker { font-size: clamp(24px, 4vw, 38px); padding: 26px; border-radius: 26px; font-family: 'Patrick Hand', cursive; }
+.stickers-page.kid .hint, .kid-total { font-family: 'Patrick Hand', cursive; font-size: clamp(20px, 3vw, 30px); text-align: center; }
+.kid-total { margin: 16px 0 0; color: var(--ink); }
+.stickers-page.kid .done-banner { max-width: 640px; margin: 14px auto; font-size: 22px; }
+.add-sticker:disabled { opacity: .55; }
+
+/* confetti burst from the middle of the chart */
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti span { position: absolute; left: 50%; top: 55%; font-size: clamp(22px, 4vw, 44px); opacity: 0;
+  animation: burst 1s ease-out forwards; --a: calc(var(--i) * 45deg); }
+@keyframes burst {
+  0% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(.4); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(-38vmin) rotate(calc(-1 * var(--a))) scale(1.2); opacity: 0; }
+}
+/* mirror pieces embedded separately */
+.mirror.mirror-train, .mirror.mirror-stats { min-height: 0; height: 100vh; padding: 0; overflow: hidden; }
+.mirror.mirror-train { display: flex; align-items: flex-end; }
+.m-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4vw; height: 100%; align-items: start; padding: 4vw 2vw 0; box-sizing: border-box; }
+.m-stats .m-tile { border-left: 0; padding-left: 0; text-align: center; }
+.m-stats .m-label { font-size: 7.5vw; white-space: nowrap; }
+.m-stats .m-big { font-size: 12vw; line-height: 1.1; }
+.m-stats .m-sub { font-size: 5.5vw; white-space: nowrap; }
+.m-stats .m-teeth { font-size: 8.5vw; flex-direction: column; align-items: center; gap: 0; line-height: 1.15; }

@@ -1,11 +1,11 @@
-import { currentUser, displayName } from "@/lib/auth";
+import { requireParent, displayName } from "@/lib/auth";
 import { query, safeTz } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const { user, deny } = await requireParent();
+  if (deny) return deny;
   const tz = safeTz(new URL(req.url).searchParams.get("tz"));
   const { rows } = await query(
     `SELECT id, kind, logged_by, created_at

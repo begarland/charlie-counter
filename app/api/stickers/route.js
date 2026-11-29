@@ -1,4 +1,4 @@
-import { currentUser, displayName } from "@/lib/auth";
+import { currentUser, requireParent } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { STICKERS } from "@/lib/stickers";
 import { stickerState as state } from "@/lib/stickerState";
@@ -23,8 +23,8 @@ export async function POST() {
 }
 
 export async function DELETE() {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const { deny } = await requireParent();
+  if (deny) return deny;
   await query("DELETE FROM stickers WHERE id = (SELECT max(id) FROM stickers)");
   return Response.json(await state());
 }

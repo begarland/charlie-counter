@@ -1,9 +1,9 @@
-import { currentUser, displayName } from "@/lib/auth";
+import { requireParent, displayName } from "@/lib/auth";
 import { query, safeTz } from "@/lib/db";
 
 export async function POST(req) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const { user, deny } = await requireParent();
+  if (deny) return deny;
   const { kind, tz, at } = await req.json().catch(() => ({}));
   // optional backdating (for "forgot to log it"): up to 7 days ago, never in the future
   let when = null;
@@ -31,8 +31,8 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const { user, deny } = await requireParent();
+  if (deny) return deny;
   const id = Number(new URL(req.url).searchParams.get("id"));
   if (!Number.isInteger(id)) return Response.json({ error: "Bad id" }, { status: 400 });
   await query("DELETE FROM events WHERE id = $1", [id]);

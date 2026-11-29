@@ -1,12 +1,12 @@
-import { currentUser, displayName } from "@/lib/auth";
+import { requireParent, displayName } from "@/lib/auth";
 import { query, safeTz } from "@/lib/db";
 import { getTeethStreak } from "@/lib/teeth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
+  const { user, deny } = await requireParent();
+  if (deny) return deny;
   const sp = new URL(req.url).searchParams;
   const tz = safeTz(sp.get("tz"));
   const days = Math.min(Math.max(parseInt(sp.get("days") || "30", 10) || 30, 1), 366);
