@@ -82,12 +82,12 @@ export default function Trends() {
             </div>
             {showTable && (
               <table className="data" style={{ marginTop: 8 }}>
-                <thead><tr><th>Day</th><th>👃</th><th>👄</th><th>🚽</th></tr></thead>
+                <thead><tr><th>Day</th><th>👃</th><th>👄</th><th>🚽</th><th>☀️</th><th>🌙</th></tr></thead>
                 <tbody>
                   {[...data.days].reverse().map((d) => (
                     <tr key={d.day}>
                       <td>{dayLabel(d.day, { weekday: "short", month: "short", day: "numeric" })}</td>
-                      <td>{d.nose}</td><td>{d.mouth}</td><td>{d.potty}</td>
+                      <td>{d.nose}</td><td>{d.mouth}</td><td>{d.potty}</td><td>{d.teeth_am ? "✓" : "–"}</td><td>{d.teeth_pm ? "✓" : "–"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -124,6 +124,17 @@ export default function Trends() {
             <h2>Who logged potty</h2>
             <People people={data.people} field="potty" />
           </section>
+
+          <div className="section-label">🪥 Teeth</div>
+          <TeethStats days={data.days} streak={data.teethStreak} />
+          <section className="card">
+            <h2>Brushing calendar</h2>
+            <div className="legend">
+              <span><i style={{ background: "var(--teeth_am)" }} />☀️ Morning (top)</span>
+              <span><i style={{ background: "var(--teeth_pm)" }} />🌙 Night (bottom)</span>
+            </div>
+            <TeethCalendar days={data.days} />
+          </section>
         </>
       )}
     </main>
@@ -131,6 +142,51 @@ export default function Trends() {
 }
 
 const REMINDERS = ["nose", "mouth"];
+
+function TeethStats({ days, streak }) {
+  // don't count tonight against him before bedtime: today only counts once it's fully done
+  const last = days[days.length - 1];
+  const counted = last && !(last.teeth_am && last.teeth_pm) ? days.slice(0, -1) : days;
+  const n = Math.max(1, counted.length);
+  const am = counted.filter((d) => d.teeth_am).length;
+  const pm = counted.filter((d) => d.teeth_pm).length;
+  return (
+    <div className="stats">
+      <div className="stat"><div className="v">{Math.round((am / n) * 100)}%</div><div className="k">☀️ mornings ({am}/{counted.length})</div></div>
+      <div className="stat"><div className="v">{Math.round((pm / n) * 100)}%</div><div className="k">🌙 nights ({pm}/{counted.length})</div></div>
+      <div className="stat"><div className="v">{streak}</div><div className="k">day streak (both)</div></div>
+    </div>
+  );
+}
+
+function TeethCalendar({ days }) {
+  const [sel, setSel] = useState(days.length - 1);
+  const first = new Date(days[0].day + "T12:00:00");
+  const pad = first.getDay(); // weeks start on Sunday
+  const d = days[sel];
+  return (
+    <>
+      <div className="cal">
+        {["S", "M", "T", "W", "T", "F", "S"].map((x, i) => <div key={"h" + i} className="dow">{x}</div>)}
+        {Array.from({ length: pad }, (_, i) => <div key={"p" + i} className="day blank"><i /><i /></div>)}
+        {days.map((x, i) => (
+          <button key={x.day} className={`day ${i === days.length - 1 ? "today" : ""}`}
+            style={{ border: 0, padding: 0, outlineColor: i === sel && i !== days.length - 1 ? "var(--ink-2)" : undefined, outlineStyle: i === sel ? "solid" : undefined, outlineWidth: i === sel ? 2 : undefined, outlineOffset: 1 }}
+            onClick={() => setSel(i)} aria-label={`${x.day}: morning ${x.teeth_am ? "done" : "missed"}, night ${x.teeth_pm ? "done" : "missed"}`}>
+            <i className={`am ${x.teeth_am ? "on" : ""}`} />
+            <i className={`pm ${x.teeth_pm ? "on" : ""}`} />
+          </button>
+        ))}
+      </div>
+      {d && (
+        <p className="muted" style={{ margin: "12px 0 0" }}>
+          <b style={{ color: "var(--ink)" }}>{dayLabel(d.day, { weekday: "short", month: "short", day: "numeric" })}</b>
+          {" · "}☀️ {d.teeth_am ? "brushed" : "missed"} · 🌙 {d.teeth_pm ? "brushed" : sel === days.length - 1 ? "not yet" : "missed"}
+        </p>
+      )}
+    </>
+  );
+}
 const POTTY = ["potty"];
 
 function Stats({ total, avg, change, rangeName }) {

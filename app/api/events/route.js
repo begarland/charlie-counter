@@ -1,11 +1,20 @@
 import { currentUser, displayName } from "@/lib/auth";
-import { query } from "@/lib/db";
+import { query, safeTz } from "@/lib/db";
 
 export async function POST(req) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
-  const { kind } = await req.json().catch(() => ({}));
-  if (!["nose", "mouth", "potty"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
+  const { kind, tz } = await req.json().catch(() => ({}));
+  if (!["nose", "mouth", "potty", "teeth_am", "teeth_pm"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
+  if (kind.startsWith("teeth_")) {
+    const z = safeTz(tz);
+    const { rows: existing } = await query(
+      `SELECT id, kind, logged_by, created_at FROM events
+        WHERE kind = $1 AND (created_at AT TIME ZONE $2)::date = (now() AT TIME ZONE $2)::date LIMIT 1`,
+      [kind, z]
+    );
+    if (existing[0]) return Response.json({ ...existing[0], logged_by: displayName(existing[0].logged_by), already: true });
+  }
   const { rows } = await query(
     "INSERT INTO events (kind, logged_by) VALUES ($1, $2) RETURNING id, kind, logged_by, created_at",
     [kind, user]

@@ -15,7 +15,7 @@ export async function GET(req) {
     [tz]
   );
   const { rows: y } = await query(
-    `SELECT count(*) FILTER (WHERE kind <> 'potty')::int AS n,
+    `SELECT count(*) FILTER (WHERE kind IN ('nose','mouth'))::int AS n,
             count(*) FILTER (WHERE kind = 'potty')::int AS potty
        FROM events
       WHERE (created_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1`,

@@ -144,3 +144,35 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .confirm { display: inline-flex; gap: 6px; margin-left: auto; }
 .confirm button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 10px; font-size: 14px; }
 .confirm .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+
+/* Teeth */
+:root { --teeth_am: #f2a600; --teeth_pm: #6a4ce2; --am-soft: #fdf3dc; --pm-soft: #ece8fc; }
+@media (prefers-color-scheme: dark) { :root { --teeth_am: #d28e05; --teeth_pm: #9887ef; --am-soft: #33280f; --pm-soft: #25213d; } }
+.teeth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.brush {
+  border: 2px dashed var(--line); background: var(--bg); border-radius: 16px; padding: 12px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 74px;
+  transition: transform .08s ease;
+}
+.brush:active { transform: scale(.97); }
+.b-top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.b-emoji { font-size: 22px; }
+.b-label { font-weight: 600; font-size: 16px; }
+.check { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 15px; color: #fff; }
+.b-sub { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.brush.teeth_am.done { border: 2px solid var(--teeth_am); background: var(--am-soft); }
+.brush.teeth_pm.done { border: 2px solid var(--teeth_pm); background: var(--pm-soft); }
+.brush.teeth_am.done .check { background: var(--teeth_am); border-color: var(--teeth_am); }
+.brush.teeth_pm.done .check { background: var(--teeth_pm); border-color: var(--teeth_pm); }
+.dot.teeth_am { background: var(--teeth_am); } .dot.teeth_pm { background: var(--teeth_pm); }
+
+/* Teeth calendar */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal .dow { font-size: 11px; color: var(--ink-2); text-align: center; }
+.cal .day { aspect-ratio: 1; border-radius: 7px; overflow: hidden; display: grid; grid-template-rows: 1fr 1fr; gap: 2px; background: var(--card); position: relative; }
+.cal .day i { display: block; background: var(--grid); }
+.cal .day i.am.on { background: var(--teeth_am); }
+.cal .day i.pm.on { background: var(--teeth_pm); }
+.cal .day.blank { background: none; }
+.cal .day.blank i { background: none; }
+.cal .day.today { outline: 2px solid var(--ink); outline-offset: 1px; }

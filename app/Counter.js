@@ -13,6 +13,8 @@ export default function Counter({ user }) {
   const [bump, setBump] = useState("");
   const [err, setErr] = useState("");
   const [confirming, setConfirming] = useState(null); // id of the row asking "Remove?"
+  const [unmark, setUnmark] = useState(null); // teeth kind waiting for a second tap to unmark
+  const unmarkTimer = useRef();
   const toastTimer = useRef();
 
   const load = useCallback(async () => {
@@ -44,7 +46,7 @@ export default function Counter({ user }) {
     const r = await fetch("/api/events", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind }),
+      body: JSON.stringify({ kind, tz: tz() }),
     });
     if (!r.ok) {
       setEvents((ev) => ev.filter((e) => e.id !== temp.id));
@@ -52,7 +54,12 @@ export default function Counter({ user }) {
       return;
     }
     const saved = await r.json();
-    setEvents((ev) => ev.map((e) => (e.id === temp.id ? saved : e)));
+    // teeth can only be marked once a day: if the other phone already did it, don't double up
+    setEvents((ev) =>
+      ev.some((e) => e.id !== temp.id && String(e.id) === String(saved.id))
+        ? ev.filter((e) => e.id !== temp.id)
+        : ev.map((e) => (e.id === temp.id ? saved : e))
+    );
     clearTimeout(toastTimer.current);
     setToast(saved);
     toastTimer.current = setTimeout(() => setToast(null), 5000);
@@ -64,6 +71,20 @@ export default function Counter({ user }) {
     setEvents((ev) => ev.filter((e) => e.id !== id));
     const r = await fetch(`/api/events?id=${id}`, { method: "DELETE" });
     if (!r.ok) { setEvents(prev); setErr("Couldn't remove that one."); }
+  }
+
+  function tapTeeth(kind) {
+    const done = (events || []).find((e) => e.kind === kind);
+    if (!done) return log(kind);
+    if (!/^\d+$/.test(String(done.id))) return; // still saving
+    if (unmark === kind) {
+      clearTimeout(unmarkTimer.current);
+      setUnmark(null);
+      return remove(done.id);
+    }
+    setUnmark(kind);
+    clearTimeout(unmarkTimer.current);
+    unmarkTimer.current = setTimeout(() => setUnmark(null), 4000);
   }
 
   async function logout() {
@@ -109,6 +130,28 @@ export default function Counter({ user }) {
           <span className="count">{events ? count("potty") : "–"}</span>
         </button>
       </div>
+
+      <section className="card teeth">
+        <h2>🪥 Teeth</h2>
+        <div className="teeth-row">
+          {["teeth_am", "teeth_pm"].map((k) => {
+            const done = (events || []).find((e) => e.kind === k);
+            return (
+              <button key={k} className={`brush ${k} ${done ? "done" : ""}`} onClick={() => tapTeeth(k)}
+                aria-pressed={!!done} aria-label={`${KINDS[k].label}${done ? " (done)" : ""}`}>
+                <span className="b-top">
+                  <span className="b-emoji">{KINDS[k].emoji}</span>
+                  <span className="b-label">{k === "teeth_am" ? "Morning" : "Night"}</span>
+                  <span className="check">{done ? "✓" : ""}</span>
+                </span>
+                <span className="b-sub">
+                  {!events ? "–" : unmark === k ? "Tap again to unmark" : done ? `${fmtTime(done.created_at)} · ${done.logged_by}` : "Tap when brushed"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {err && <p className="err">{err}</p>}
 
