@@ -176,3 +176,30 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .cal .day.blank { background: none; }
 .cal .day.blank i { background: none; }
 .cal .day.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* Sticker chart */
+.train-card { border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; background: #fff; }
+.spot.next { animation: pulse 1.4s ease-in-out infinite; }
+.spot.next::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 5px dashed #111; opacity: .55; }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+.sticker { display: inline-block; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+.train-card.added .last-sticker { animation: pop .6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop { 0% { transform: scale(0) rotate(-40deg); } 100% { transform: scale(1); } }
+.made-it { font-weight: 700; color: #d13d6b; }
+.add-sticker {
+  width: 100%; border: 0; border-radius: 16px; padding: 16px; font-size: 19px; font-weight: 700;
+  background: #f2a600; color: #1a1a1a; box-shadow: var(--shadow); transition: transform .08s ease;
+}
+.add-sticker:active { transform: scale(.97); }
+.add-sticker:disabled { opacity: .6; }
+.done-banner { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.done-banner .big-emoji { font-size: 40px; }
+.linkbtn.danger { color: var(--danger); font-weight: 600; }
+.sticker-bar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-top: -4px; font-size: 15px;
+}
+.sticker-bar .pips { display: flex; gap: 3px; flex: 1; }
+.sticker-bar .pips i { flex: 1; height: 8px; border-radius: 4px; background: var(--grid); }
+.sticker-bar .pips i.on { background: #f2a600; }
+.sticker-bar .go { color: var(--ink-2); white-space: nowrap; font-size: 14px; }

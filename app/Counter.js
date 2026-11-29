@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { tz, KINDS } from "@/lib/client";
+import { PER_CHART, onChart } from "@/lib/stickers";
 
 const fmtTime = (d) => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -9,6 +10,7 @@ export default function Counter({ user }) {
   const [events, setEvents] = useState(null);
   const [yesterday, setYesterday] = useState(null);
   const [yesterdayPotty, setYesterdayPotty] = useState(null);
+  const [stickers, setStickers] = useState(null);
   const [toast, setToast] = useState(null);
   const [bump, setBump] = useState("");
   const [err, setErr] = useState("");
@@ -25,6 +27,7 @@ export default function Counter({ user }) {
     setEvents(j.events);
     setYesterday(j.yesterday);
     setYesterdayPotty(j.yesterdayPotty);
+    setStickers(j.stickers);
     setErr("");
   }, []);
 
@@ -129,6 +132,13 @@ export default function Counter({ user }) {
           </span>
           <span className="count">{events ? count("potty") : "–"}</span>
         </button>
+        <Link className="sticker-bar" href="/stickers" aria-label="Open sticker chart">
+          <span>⭐ {stickers === null ? "–" : `${onChart(stickers)} of ${PER_CHART}`}</span>
+          <span className="pips" aria-hidden="true">
+            {Array.from({ length: PER_CHART }, (_, i) => <i key={i} className={stickers !== null && i < onChart(stickers) ? "on" : ""} />)}
+          </span>
+          <span className="go">Sticker chart ›</span>
+        </Link>
       </div>
 
       <section className="card teeth">

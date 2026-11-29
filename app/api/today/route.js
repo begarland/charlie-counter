@@ -22,5 +22,6 @@ export async function GET(req) {
     [tz]
   );
   const events = rows.map((e) => ({ ...e, logged_by: displayName(e.logged_by) }));
-  return Response.json({ user: displayName(user), events, yesterday: y[0].n, yesterdayPotty: y[0].potty });
+  const { rows: st } = await query("SELECT count(*)::int AS n FROM stickers");
+  return Response.json({ user: displayName(user), stickers: st[0].n, events, yesterday: y[0].n, yesterdayPotty: y[0].potty });
 }

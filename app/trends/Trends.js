@@ -106,7 +106,10 @@ export default function Trends() {
             <People people={data.people} field="n" />
           </section>
 
-          <div className="section-label">🚽 Potty</div>
+          <div className="section-label" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>🚽 Potty</span>
+            <Link href="/stickers" style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500, fontSize: 14 }}>⭐ Sticker chart ({data.stickers} earned) ›</Link>
+          </div>
           <Stats total={stats.potty} avg={stats.pottyAvg} change={stats.pottyChange} rangeName={rangeName} />
 
           <section className="card">

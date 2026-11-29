@@ -80,5 +80,6 @@ export async function GET(req) {
     return { hour: h, nose: r?.nose || 0, mouth: r?.mouth || 0, potty: r?.potty || 0 };
   });
 
-  return Response.json({ days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n, prevPotty: prev.rows[0].potty, teethStreak });
+  const st = await query("SELECT count(*)::int AS n FROM stickers");
+  return Response.json({ stickers: st[0].n, days: daily.rows, hours, people: people.rows.map((p) => ({ ...p, logged_by: displayName(p.logged_by) })), prevTotal: prev.rows[0].n, prevPotty: prev.rows[0].potty, teethStreak });
 }
