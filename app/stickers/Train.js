@@ -63,9 +63,10 @@ function Engine({ children }) {
   );
 }
 
-const LOOP = { position: "absolute", width: 50, height: 166, boxSizing: "border-box", border: "4px solid #111" };
+const LOOP = { position: "absolute", width: 50, height: 166, boxSizing: "border-box", borderStyle: "solid", borderWidth: 4 };
 
-export default function Train({ chart, perChart }) {
+export default function Train({ chart, perChart, dark = false }) {
+  const ink = dark ? "#f2f2f2" : "#111";
   const wrap = useRef(null);
   const [scale, setScale] = useState(0.35);
   useEffect(() => {
@@ -81,18 +82,18 @@ export default function Train({ chart, perChart }) {
   return (
     <div ref={wrap} className="train-wrap" style={{ width: "100%", height: H * scale, position: "relative" }}>
       <div style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", top: 0, left: 0 }}>
-        <div style={{ width: W, height: H, boxSizing: "border-box", padding: 40, background: "#fff", fontFamily: "'Patrick Hand', 'Comic Sans MS', cursive", color: "#1a1a1a", overflow: "hidden", borderRadius: 24 }}>
+        <div style={{ width: W, height: H, boxSizing: "border-box", padding: 40, background: dark ? "transparent" : "#fff", fontFamily: "'Patrick Hand', 'Comic Sans MS', cursive", color: dark ? "#fff" : "#1a1a1a", overflow: "hidden", borderRadius: 24 }}>
           <div style={{ position: "relative", height: 56, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
             <div style={{ position: "absolute", left: 44, top: -6, fontSize: 26, lineHeight: 1 }}>Start here!</div>
             <h2 style={{ margin: 0, fontSize: 56, lineHeight: "56px", fontWeight: 400 }}>Charlie&apos;s Sticker Chart</h2>
           </div>
           <div style={{ position: "relative", margin: "12px 50px 0 50px", display: "flex", flexDirection: "column", gap: 26 }}>
-            <div aria-hidden="true" style={{ ...LOOP, right: -50, top: 112, borderLeft: "none", borderRadius: "0 50px 50px 0 / 0 83px 83px 0" }} />
-            <div aria-hidden="true" style={{ ...LOOP, left: -50, top: 274, borderRight: "none", borderRadius: "50px 0 0 50px / 83px 0 0 83px" }} />
-            <div aria-hidden="true" style={{ ...LOOP, right: -50, top: 436, borderLeft: "none", borderRadius: "0 50px 50px 0 / 0 83px 83px 0" }} />
+            <div aria-hidden="true" style={{ ...LOOP, borderColor: ink, right: -50, top: 112, borderLeft: "none", borderRadius: "0 50px 50px 0 / 0 83px 83px 0" }} />
+            <div aria-hidden="true" style={{ ...LOOP, borderColor: ink, left: -50, top: 274, borderRight: "none", borderRadius: "50px 0 0 50px / 83px 0 0 83px" }} />
+            <div aria-hidden="true" style={{ ...LOOP, borderColor: ink, right: -50, top: 436, borderLeft: "none", borderRadius: "0 50px 50px 0 / 0 83px 83px 0" }} />
             {ROWS.map((row, r) => (
               <div key={r} style={{ position: "relative", height: 136, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                <div style={{ position: "absolute", left: 0, right: 0, top: 112, height: 4, background: "#111" }} />
+                <div style={{ position: "absolute", left: 0, right: 0, top: 112, height: 4, background: ink }} />
                 {row.map(([color, i]) =>
                   color === "engine" ? <Engine key={i}>{spot(i)}</Engine>
                     : <Car key={i} color={color} caboose={color === "caboose"}>{spot(i)}</Car>

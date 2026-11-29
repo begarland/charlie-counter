@@ -203,3 +203,19 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .sticker-bar .pips i { flex: 1; height: 8px; border-radius: 4px; background: var(--grid); }
 .sticker-bar .pips i.on { background: #f2a600; }
 .sticker-bar .go { color: var(--ink-2); white-space: nowrap; font-size: 14px; }
+
+/* Magic mirror view: pure black so it disappears behind the glass */
+.mirror { background: #000; color: #fff; min-height: 100vh; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; padding: 2vw; box-sizing: border-box; }
+.mirror .spot.next::after { border-color: #fff; }
+.m-note { font-size: 28px; opacity: .6; text-align: center; margin-top: 20vh; }
+.m-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3vw; align-items: center; }
+.m-side { display: flex; flex-direction: column; gap: 2.2vw; }
+.m-tile { border-left: 4px solid #444; padding-left: 1.2vw; }
+.m-label { font-size: clamp(18px, 2vw, 40px); opacity: .7; }
+.m-big { font-size: clamp(36px, 5vw, 96px); line-height: 1.05; }
+.m-of { font-size: .5em; opacity: .6; }
+.m-sub { font-size: clamp(18px, 1.8vw, 36px); opacity: .85; }
+.m-teeth { display: flex; gap: 2vw; font-size: clamp(32px, 4vw, 80px); }
+.m-teeth span { opacity: .45; }
+.m-teeth span.on { opacity: 1; }
+@media (max-width: 700px) { .m-grid { grid-template-columns: 1fr; } }
