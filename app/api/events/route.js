@@ -1,5 +1,6 @@
 import { requireParent, displayName } from "@/lib/auth";
-import { query, safeTz } from "@/lib/db";
+import { query } from "@/lib/db";
+import { markTeeth } from "@/lib/teeth";
 
 export async function POST(req) {
   const { user, deny } = await requireParent();
@@ -14,15 +15,7 @@ export async function POST(req) {
     when = t.toISOString();
   }
   if (!["nose", "mouth", "potty", "teeth_am", "teeth_pm"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
-  if (kind.startsWith("teeth_")) {
-    const z = safeTz(tz);
-    const { rows: existing } = await query(
-      `SELECT id, kind, logged_by, created_at FROM events
-        WHERE kind = $1 AND (created_at AT TIME ZONE $2)::date = (COALESCE($3::timestamptz, now()) AT TIME ZONE $2)::date LIMIT 1`,
-      [kind, z, when]
-    );
-    if (existing[0]) return Response.json({ ...existing[0], logged_by: displayName(existing[0].logged_by), already: true });
-  }
+  if (kind.startsWith("teeth_")) return Response.json(await markTeeth(kind, user, tz, when));
   const { rows } = await query(
     "INSERT INTO events (kind, logged_by, created_at) VALUES ($1, $2, COALESCE($3::timestamptz, now())) RETURNING id, kind, logged_by, created_at",
     [kind, user, when]
