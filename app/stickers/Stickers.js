@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Train from "./Train";
 import Emoji from "../Emoji";
+import WorksheetsCard from "../WorksheetsCard";
 import { tz } from "@/lib/client";
 
 export default function Stickers({ kid = false }) {
@@ -114,7 +115,8 @@ export default function Stickers({ kid = false }) {
       {!s && !err && <p className="muted">Loading…</p>}
 
       {s && (
-        <>
+        <div className="kid-layout">
+          <div className="kid-left">
           <div className={`train-card ${justAdded ? "added" : ""}`}>
             <Train chart={s.chart} perChart={s.perChart} />
             {party > 0 && justAdded && (
@@ -124,6 +126,8 @@ export default function Stickers({ kid = false }) {
             )}
           </div>
 
+          </div>
+          <div className="kid-right">
           {full ? (
             <div className="card done-banner">
               <div className="big-emoji"><Emoji ch="🎉" /></div>
@@ -158,6 +162,8 @@ export default function Stickers({ kid = false }) {
             </div>
           )}
 
+          {kid && <WorksheetsCard kid />}
+
           {kid ? (
             <p className="kid-total"><Emoji ch="⭐" /> {s.total} sticker{s.total === 1 ? "" : "s"} earned!</p>
           ) : (
@@ -180,7 +186,8 @@ export default function Stickers({ kid = false }) {
               )}
             </>
           )}
-        </>
+          </div>
+        </div>
       )}
     </main>
   );

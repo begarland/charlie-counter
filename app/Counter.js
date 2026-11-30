@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { tz, KINDS } from "@/lib/client";
 import { PER_CHART, onChart } from "@/lib/stickers";
+import WorksheetsCard from "./WorksheetsCard";
 
 const fmtTime = (d) => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -162,6 +163,8 @@ export default function Counter({ user }) {
           })}
         </div>
       </section>
+
+      <WorksheetsCard onChange={load} />
 
       {err && <p className="err">{err}</p>}
 

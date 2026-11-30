@@ -14,7 +14,7 @@ export async function POST(req) {
       return Response.json({ error: "Time must be within the last 7 days" }, { status: 400 });
     when = t.toISOString();
   }
-  if (!["nose", "mouth", "potty", "teeth_am", "teeth_pm"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
+  if (!["nose", "mouth", "potty", "teeth_am", "teeth_pm", "worksheet"].includes(kind)) return Response.json({ error: "Bad kind" }, { status: 400 });
   if (kind.startsWith("teeth_")) return Response.json(await markTeeth(kind, user, tz, when));
   const { rows } = await query(
     "INSERT INTO events (kind, logged_by, created_at) VALUES ($1, $2, COALESCE($3::timestamptz, now())) RETURNING id, kind, logged_by, created_at",
