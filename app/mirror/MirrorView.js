@@ -34,7 +34,11 @@ export default function MirrorView() {
     }
     load();
     const t = setInterval(load, 60000);
-    return () => { alive = false; clearInterval(t); };
+    // reload the page itself once a night (~3am) so site updates reach the mirror without a restart
+    const next3am = new Date(); next3am.setHours(3, 0, 0, 0);
+    if (next3am <= new Date()) next3am.setDate(next3am.getDate() + 1);
+    const nightly = setTimeout(() => window.location.reload(), next3am - new Date());
+    return () => { alive = false; clearInterval(t); clearTimeout(nightly); };
   }, []);
 
   return (
@@ -64,6 +68,21 @@ export default function MirrorView() {
                   ? <div className="m-sub"><Emoji ch="🎉" /> {view === "stats" ? "Done!" : "Chart done!"}</div>
                   : <div className="m-sub">{d.stickers.perChart - d.stickers.chart.length} {view === "stats" ? "to go" : "more to go"}</div>}
               </div>
+              {d.worksheets && (
+                <div className="m-tile">
+                  <div className="m-label">Worksheets</div>
+                  {d.worksheets.pending ? (
+                    <div className="m-big"><Emoji ch="🎁" /> <span className="m-prize">Prize!</span></div>
+                  ) : (
+                    <div className="m-big"><Emoji ch="📝" /> {d.worksheets.progress}<span className="m-of">/{d.worksheets.perPrize}</span></div>
+                  )}
+                  <div className="m-sub">
+                    {d.worksheets.pending ? "Pick your prize!"
+                      : d.worksheets.waiting ? <><Emoji ch="🎁" /> Prize waiting</>
+                      : `${d.worksheets.perPrize - d.worksheets.progress} to a prize`}
+                  </div>
+                </div>
+              )}
             </div>
           )}
       {d && !view && (

@@ -2,6 +2,7 @@ import { mirrorKeyOk } from "@/lib/mirrorKey";
 import { query, safeTz } from "@/lib/db";
 import { stickerState } from "@/lib/stickerState";
 import { getTeethStreak } from "@/lib/teeth";
+import { worksheetState } from "@/lib/worksheets";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +20,14 @@ export async function GET(req) {
     [tz]
   );
   const s = await stickerState();
+  const w = await worksheetState();
   return Response.json(
     {
       potty: rows[0].potty,
       teethAm: !!rows[0].teeth_am,
       teethPm: !!rows[0].teeth_pm,
       teethStreak: await getTeethStreak(tz),
+      worksheets: { progress: w.progress, perPrize: w.perPrize, pending: !!w.pending, waiting: w.waiting.length },
       stickers: { chart: s.chart.map(({ emoji }) => ({ emoji })), perChart: s.perChart, total: s.total, chartsDone: s.chartsDone },
     },
     { headers: { "cache-control": "no-store" } }
