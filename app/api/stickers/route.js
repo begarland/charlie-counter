@@ -11,13 +11,18 @@ export async function GET() {
   return Response.json(await state());
 }
 
-export async function POST() {
+export async function POST(req) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not logged in" }, { status: 401 });
-  // a different sticker from the last one, so neighbours don't repeat
-  const { rows: last } = await query("SELECT emoji FROM stickers ORDER BY id DESC LIMIT 1");
-  const pool = STICKERS.filter((e) => e !== last[0]?.emoji);
-  const emoji = pool[Math.floor(Math.random() * pool.length)];
+  // Charlie picks his sticker; otherwise (parents' quick button) a random one,
+  // different from the last so neighbours don't repeat
+  const { emoji: picked } = await req.json().catch(() => ({}));
+  let emoji = STICKERS.includes(picked) ? picked : null;
+  if (!emoji) {
+    const { rows: last } = await query("SELECT emoji FROM stickers ORDER BY id DESC LIMIT 1");
+    const pool = STICKERS.filter((e) => e !== last[0]?.emoji);
+    emoji = pool[Math.floor(Math.random() * pool.length)];
+  }
   // a sticker is for a potty trip: log both together, in one statement
   await query(
     `WITH trip AS (INSERT INTO events (kind, logged_by) VALUES ('potty', $2) RETURNING id)

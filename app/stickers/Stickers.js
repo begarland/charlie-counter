@@ -4,6 +4,7 @@ import Link from "next/link";
 import Train from "./Train";
 import Emoji from "../Emoji";
 import WorksheetsCard from "../WorksheetsCard";
+import { STICKERS } from "@/lib/stickers";
 import { tz } from "@/lib/client";
 
 export default function Stickers({ kid = false }) {
@@ -15,6 +16,7 @@ export default function Stickers({ kid = false }) {
   const [party, setParty] = useState(0); // bumps to replay the confetti
   const timer = useRef();
   const lock = useRef(false);
+  const [picking, setPicking] = useState(false); // kid: sticker picker open
   const [teeth, setTeeth] = useState(null); // kid view: { am, pm } for today
   const [brushed, setBrushed] = useState(""); // which button just got marked (for the pop) // set synchronously so a second tap in the same instant can't slip through
 
@@ -38,7 +40,8 @@ export default function Stickers({ kid = false }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [load]);
 
-  async function change(method) {
+  async function change(method, emoji) {
+    setPicking(false);
     if (lock.current) return;
     lock.current = true;
     const cooldown = method === "POST" ? (kid ? 2500 : 800) : 0;
@@ -46,7 +49,11 @@ export default function Stickers({ kid = false }) {
     setConfirmRemove(false);
     let r;
     try {
-      r = await fetch("/api/stickers", { method });
+      r = await fetch("/api/stickers", {
+        method,
+        headers: emoji ? { "content-type": "application/json" } : undefined,
+        body: emoji ? JSON.stringify({ emoji }) : undefined,
+      });
     } catch {
       r = { ok: false };
     }
@@ -142,8 +149,8 @@ export default function Stickers({ kid = false }) {
             </p>
           )}
 
-          <button className="add-sticker" onClick={() => change("POST")} disabled={busy}>
-            <Emoji ch="⭐" /> {full ? "Start a new chart" : kid ? "Add my sticker!" : "Add sticker"}
+          <button className="add-sticker" onClick={() => (kid ? setPicking(true) : change("POST"))} disabled={busy}>
+            <span className="btn-badge"><Emoji ch="⭐" /></span> {full ? "Start a new chart" : kid ? "Add my sticker!" : "Add sticker"}
           </button>
 
           {kid && teeth && (
@@ -186,6 +193,21 @@ export default function Stickers({ kid = false }) {
               )}
             </>
           )}
+          </div>
+        </div>
+      )}
+      {picking && s && (
+        <div className="picker-backdrop" onClick={() => setPicking(false)}>
+          <div className="picker" role="dialog" aria-label="Pick your sticker" onClick={(e) => e.stopPropagation()}>
+            <h2>Pick your sticker!</h2>
+            <div className="picker-grid">
+              {STICKERS.map((e) => (
+                <button key={e} className="picker-item" onClick={() => change("POST", e)} disabled={busy} aria-label={`Sticker ${e}`}>
+                  <Emoji ch={e} size="100%" />
+                </button>
+              ))}
+            </div>
+            <button className="picker-cancel" onClick={() => setPicking(false)}>Not now</button>
           </div>
         </div>
       )}
