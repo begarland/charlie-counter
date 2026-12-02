@@ -69,6 +69,15 @@ export default function Stickers({ kid = false }) {
     }
   }
 
+  // while the picker is open, the page behind it can't scroll
+  useEffect(() => {
+    if (!picking) return;
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow];
+    html.style.overflow = body.style.overflow = "hidden";
+    return () => { [html.style.overflow, body.style.overflow] = prev; };
+  }, [picking]);
+
   async function markTeeth(kind) {
     const key = kind === "teeth_am" ? "am" : "pm";
     if (!teeth || teeth[key] || lock.current) return;
